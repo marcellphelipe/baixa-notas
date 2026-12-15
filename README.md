@@ -22,6 +22,11 @@ codesign --force --deep -s - /Applications/BaixaNotas.app
 
 No Mac, a senha do certificado fica guardada no app Chaves (Keychain). O programa ainda não abre sozinho quando o Mac liga.
 
+## O que o programa baixa
+
+- **Baixa:** NF-e (nota fiscal eletrônica de produtos, modelo 55) que fornecedores emitiram para o CNPJ da empresa, dos últimos 90 dias (é o prazo que a SEFAZ guarda).
+- **Não baixa:** notas de serviço (NFS-e, da prefeitura), cupons fiscais (NFC-e), conhecimentos de transporte (CT-e) nem as notas que a própria empresa emite.
+
 ## Primeira vez
 
 1. Abra o `BaixaNotas.exe`. A tela de configuração aparece.

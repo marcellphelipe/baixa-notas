@@ -46,7 +46,7 @@ public partial class JanelaSimulacao : Window
         BotaoFechar.Click += (_, _) => Close();
         Closing += (_, _) => _cts.Cancel();
         Status(Icones.Atualizar, Cores.Destaque, Cores.DestaqueClaro, "Consultando a SEFAZ…", "Isso pode levar alguns segundos.");
-        Rodape.Text = "Nada é baixado nem registrado na SEFAZ durante a simulação.";
+        Rodape.Text = "Mostra as NF-e (modelo 55) emitidas por fornecedores para o CNPJ da empresa. Nada é baixado nem registrado na SEFAZ durante a simulação.";
         if (cfg != null) Opened += async (_, _) => await Rodar(cfg);
     }
 
@@ -96,7 +96,7 @@ public partial class JanelaSimulacao : Window
 
         var ja = res.Itens.Count(i => i.Situacao.StartsWith("Já está"));
         var novas = res.Itens.Count - ja - res.Itens.Count(i => i.Situacao.StartsWith("Cancel") || i.Situacao.StartsWith("Denegada"));
-        var titulo = res.Itens.Count == 0 ? "Nenhuma nota encontrada" : $"{res.Itens.Count} nota(s) encontrada(s) na SEFAZ";
+        var titulo = res.Itens.Count == 0 ? "Nenhuma NF-e recebida encontrada" : $"{res.Itens.Count} NF-e recebida(s) encontrada(s) na SEFAZ";
         var detalhe = res.ConsultouSefaz ? "Certificado e conexão com a SEFAZ funcionando. " : "";
         if (res.Itens.Count > 0) detalhe += $"{novas} para baixar · {ja} já estão na pasta.";
         if (res.Aviso != null) detalhe += " " + res.Aviso;

@@ -60,6 +60,20 @@
           </StackPanel>
         </Border>
 
+        <!-- o que o programa baixa -->
+        <Border Background="{StaticResource DestaqueClaro}" CornerRadius="12" Padding="18,14">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+            <Path Classes="icone" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,2,14,0" Width="20" Height="20" Stroke="{StaticResource Destaque}"
+                  Data="M 70 30 H 140 L 190 80 V 210 H 70 Z M 140 30 V 80 H 190 M 100 130 H 160 M 100 170 H 160"/>
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="20" FontSize="13.5" Foreground="{StaticResource Texto}">
+              <Run FontWeight="SemiBold" Text="Baixa: "/><Run Text="NF-e (nota fiscal eletrônica de produtos, modelo 55) que fornecedores emitiram para o CNPJ da empresa, dos últimos 90 dias."/>
+            </TextBlock>
+            <TextBlock Grid.Column="1" Grid.Row="1" Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="20" FontSize="13.5" Foreground="{StaticResource TextoSuave}">
+              <Run FontWeight="SemiBold" Text="Não baixa: "/><Run Text="notas de serviço (NFS-e, da prefeitura), cupons fiscais (NFC-e), conhecimentos de transporte (CT-e) nem as notas que a própria empresa emite."/>
+            </TextBlock>
+          </Grid>
+        </Border>
+
         <!-- notas desta busca -->
         <StackPanel x:Name="SecaoNotas" Spacing="12" IsVisible="False">
           <Grid ColumnDefinitions="*,Auto">

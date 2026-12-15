@@ -76,6 +76,8 @@
               <TextBlock Text="Estado" Grid.Column="2" Classes="rotulo"/>
               <ComboBox x:Name="ListaUf" Grid.Row="1" Grid.Column="2" Width="100"/>
             </Grid>
+            <TextBlock Classes="suave" FontSize="13" TextWrapping="Wrap" LineHeight="19"
+                       Text="O programa baixa as NF-e (modelo 55) que fornecedores emitiram para este CNPJ. Não baixa notas de serviço (NFS-e), cupons (NFC-e), CT-e nem as notas emitidas pela própria empresa."/>
           </StackPanel>
         </Border>
 
