@@ -34,9 +34,17 @@ Pasta\2026\11 - Novembro\2026-11-30 - NF 289877 - FORNECEDOR.pdf
 
 Configuração, estado e registros ficam em `%LOCALAPPDATA%\BaixaNotas` (pasta `logs` para diagnóstico).
 
+## Notas que já estão na pasta
+
+Antes de buscar, o programa olha a pasta escolhida, incluindo as subpastas, e reconhece as notas que já estão lá pela chave de acesso. A chave pode estar no nome do arquivo (como o consultadanfe salva) ou dentro do XML.
+
+- Se a nota já tem XML e PDF, ela não é baixada de novo e nem recebe ciência.
+- Se tem só o XML, o PDF é gerado ao lado.
+- Se tem só o PDF, o XML é salvo ao lado, com o mesmo nome.
+
 ## Atualizar
 
-Baixe a versão nova e abra. Ela substitui a cópia instalada sozinha.
+Feche o programa se estiver aberto, baixe a versão nova e abra. Ela substitui a cópia instalada sozinha.
 
 ## Desenvolvimento
 
@@ -47,7 +55,7 @@ Baixe a versão nova e abra. Ela substitui a cópia instalada sozinha.
 Gerar o executável:
 
 ```
-dotnet publish src/App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publicar
+dotnet publish src/App -c Release -o publicar
 ```
 
 O PDF usa o [QuestPDF](https://www.questpdf.com/) (licença Community, gratuita para empresas com faturamento anual abaixo de US$ 1 milhão).

@@ -9,7 +9,15 @@
     <AssemblyName>BaixaNotas</AssemblyName>
     <RootNamespace>BaixaNotas</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>2.0.0</Version>
+    <Version>2.1.1</Version>
+    <!-- executável único: inclui tudo (inclusive a fonte usada no PDF) dentro do .exe -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
     <Product>Baixar Notas Fiscais</Product>
   </PropertyGroup>
   <ItemGroup>

@@ -87,6 +87,13 @@ public class Pendente
     public DateTimeOffset? UltimaConsultaPorChave { get; set; }
 }
 
+public class ArquivoLido
+{
+    public string Chave { get; set; } = "";
+    public long Tamanho { get; set; }
+    public DateTime Modificado { get; set; }
+}
+
 public class Estado
 {
     /// <summary>Último NSU recebido da SEFAZ. A próxima consulta continua daqui.</summary>
@@ -100,6 +107,9 @@ public class Estado
 
     /// <summary>Chave → caminho do arquivo salvo (sem extensão).</summary>
     public Dictionary<string, string> Baixadas { get; set; } = new();
+
+    /// <summary>Cache da varredura da pasta: arquivo → chave lida de dentro do XML (para não reler a cada execução).</summary>
+    public Dictionary<string, ArquivoLido> ArquivosLidos { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Quando a última busca terminou e o que trouxe (só para mostrar na tela).</summary>
     public DateTimeOffset? UltimaBusca { get; set; }

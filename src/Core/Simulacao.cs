@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace BaixaNotas;
 
-public record ItemSimulacao(string Data, string Numero, string Emitente, string Valor, string Situacao);
+public record ItemSimulacao(string Data, string Numero, string Emitente, string Valor, string Situacao, string Chave = "");
 
 public class ResultadoSimulacao
 {
@@ -104,9 +104,17 @@ public static class Simulacao
             var item = Descrever(d);
             if (item != null) res.Itens.Add(item);
         }
-        // a mesma nota pode aparecer como resumo e como XML completo: fica a informação mais completa
-        var unicos = res.Itens.GroupBy(i => i.Numero + "|" + i.Emitente)
-            .Select(g => g.FirstOrDefault(i => i.Situacao.StartsWith("Cancelada")) ?? g.FirstOrDefault(i => i.Situacao.StartsWith("XML")) ?? g.First())
+        // a mesma nota pode aparecer como resumo, XML completo e cancelamento: fica a informação mais completa
+        var indice = IndicePasta.Construir(cfg.PastaDestino, new Estado { Baixadas = estado.Baixadas, ArquivosLidos = estado.ArquivosLidos });
+        var unicos = res.Itens.GroupBy(i => i.Chave != "" ? i.Chave : i.Numero + "|" + i.Emitente)
+            .Select(g =>
+            {
+                var cancel = g.FirstOrDefault(i => i.Situacao.StartsWith("Cancelada"));
+                var melhor = g.FirstOrDefault(i => i.Emitente != "" && i.Situacao.StartsWith("XML")) ?? g.FirstOrDefault(i => i.Emitente != "") ?? g.First();
+                if (cancel != null) return melhor with { Situacao = "Cancelada pelo fornecedor" };
+                if (indice.Completa(melhor.Chave)) return melhor with { Situacao = "Já está na pasta" };
+                return melhor;
+            })
             .OrderBy(i => DateTime.TryParseExact(i.Data, "dd/MM/yyyy", null, DateTimeStyles.None, out var dt) ? dt : DateTime.MaxValue)
             .ToList();
         res.Itens.Clear();
@@ -141,15 +149,16 @@ public static class Simulacao
             if (d.Schema.StartsWith("resNFe"))
             {
                 var sit = V("cSitNFe") switch { "3" => "Cancelada", "2" => "Denegada", _ => "Aguardando liberação (ciência)" };
-                return new ItemSimulacao(Data(V("dhEmi")), Num(V("chNFe")), V("xNome"), Valor(V("vNF")), sit);
+                return new ItemSimulacao(Data(V("dhEmi")), Num(V("chNFe")), V("xNome"), Valor(V("vNF")), sit, V("chNFe"));
             }
             if (d.Schema.StartsWith("procNFe"))
             {
                 var emit = x.Descendants(Ns.X + "emit").First().Element(Ns.X + "xNome")?.Value ?? "";
-                return new ItemSimulacao(Data(V("dhEmi")), V("nNF"), emit, Valor(V("vNF")), "XML completo disponível");
+                var ch = (x.Descendants(Ns.X + "infNFe").First().Attribute("Id")?.Value ?? "").Replace("NFe", "");
+                return new ItemSimulacao(Data(V("dhEmi")), V("nNF"), emit, Valor(V("vNF")), "XML completo disponível", ch);
             }
             if ((d.Schema.StartsWith("procEventoNFe") || d.Schema.StartsWith("resEvento")) && V("tpEvento") is "110111" or "110112")
-                return new ItemSimulacao(Data(V("dhEvento")), Num(V("chNFe")), "", "", "Cancelada pelo fornecedor");
+                return new ItemSimulacao(Data(V("dhEvento")), Num(V("chNFe")), "", "", "Cancelada pelo fornecedor", V("chNFe"));
         }
         catch (Exception e)
         {

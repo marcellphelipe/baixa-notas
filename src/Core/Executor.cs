@@ -32,11 +32,19 @@ public class Executor(
     private readonly Func<TimeSpan, CancellationToken, Task> _esperar = esperar ?? Task.Delay;
     private readonly Action<string, string> _gerarPdf = gerarPdf ?? Danfe.GerarPdf;
     private readonly Resumo _resumo = new();
+    private IndicePasta _indice = new();
 
     public static readonly TimeSpan IntervaloSefaz = TimeSpan.FromMinutes(61);
 
     public async Task<Resumo> RodarAsync(CancellationToken ct = default)
     {
+        mostrar("Verificando as notas que já estão na pasta...");
+        _indice = IndicePasta.Construir(cfg.PastaDestino, estado);
+        if (_indice.Total > 0) mostrar($"{_indice.Completas} nota(s) já estão na pasta (XML e PDF).");
+        CompletarParciais();
+        foreach (var chave in estado.Pendentes.Keys.Where(_indice.Completa).ToList()) estado.Pendentes.Remove(chave);
+        estado.Salvar();
+
         var usouSimulacao = AproveitarSimulacao();
         for (int ciclo = 1; ciclo <= Math.Max(1, cfg.MaxCiclos); ciclo++)
         {
@@ -53,8 +61,11 @@ public class Executor(
             var aguardando = estado.Pendentes.Values.Count(p => p.CienciaEm != null);
             if (aguardando == 0 || ciclo == cfg.MaxCiclos) break;
 
-            mostrar($"{aguardando} nota(s) ainda sendo liberada(s) pela SEFAZ. " +
-                    $"Vou tentar de novo às {Proxima():HH:mm}. Pode minimizar esta janela.");
+            if (_resumo.NotasSalvas.Count > 0) mostrar($"{_resumo.NotasSalvas.Count} nota(s) salva(s) até agora.");
+            mostrar($"Faltam {aguardando} nota(s), que a SEFAZ libera em até 1 hora:");
+            foreach (var p in estado.Pendentes.Values.Where(p => p.CienciaEm != null).OrderBy(p => p.DataEmissao))
+                mostrar($"   • {Rotulo(p)}" + (p.Valor is { } v ? $" — R$ {v.ToString("N2", new CultureInfo("pt-BR"))}" : ""));
+            mostrar($"Vou buscar de novo às {Proxima():HH:mm}. Pode minimizar esta janela; se fechar, elas virão na próxima vez.");
         }
         _resumo.AindaPendentes = estado.Pendentes.Count;
         return _resumo;
@@ -190,7 +201,7 @@ public class Executor(
     {
         var r = xml.Root!;
         var chave = (string?)r.Element(Ns.X + "chNFe") ?? "";
-        if (chave.Length != 44 || estado.Baixadas.ContainsKey(chave)) return;
+        if (chave.Length != 44 || estado.Baixadas.ContainsKey(chave) || _indice.Completa(chave)) return;
         var situacao = (string?)r.Element(Ns.X + "cSitNFe");
         var emitente = (string?)r.Element(Ns.X + "xNome") ?? "";
         if (situacao is "2" or "3")
@@ -222,20 +233,35 @@ public class Executor(
         var dhEmi = DateTimeOffset.Parse((string?)ide.Element(Ns.X + "dhEmi") ?? (string?)ide.Element(Ns.X + "dEmi") ?? _agora().ToString("o"), CultureInfo.InvariantCulture);
 
         var pasta = Path.Combine(cfg.PastaDestino, dhEmi.ToString("yyyy"), $"{dhEmi:MM} - {Formatar.NomeMes(dhEmi.Month)}");
-        Directory.CreateDirectory(pasta);
         var baseNome = Path.Combine(pasta, Formatar.NomeArquivo($"{dhEmi:yyyy-MM-dd} - NF {numero} - {emitente}"));
 
-        if (!estado.Baixadas.ContainsKey(chave) || !File.Exists(baseNome + ".xml"))
+        var rotulo = $"NF {numero} — {emitente} — {dhEmi:dd/MM/yyyy}";
+        var existente = _indice.Obter(chave);
+        if (existente?.Completa == true)
         {
-            File.WriteAllText(baseNome + ".xml", xmlTexto, new UTF8Encoding(false));
-            try { _gerarPdf(xmlTexto, baseNome + ".pdf"); }
-            catch (Exception e)
-            {
-                Log.Escrever($"Erro gerando PDF de {chave}: {e}");
-                _resumo.Avisos.Add($"O XML da NF {numero} foi salvo, mas o PDF não pôde ser gerado.");
-            }
-            _resumo.NotasSalvas.Add($"NF {numero} — {emitente} — {dhEmi:dd/MM/yyyy}");
+            baseNome = Path.ChangeExtension(existente.Xml!, null)!; // já está na pasta: não baixa de novo
         }
+        else if (existente?.Xml != null)
+        {
+            baseNome = Path.ChangeExtension(existente.Xml, null)!;  // só tem o XML: gera o PDF ao lado
+            if (GerarPdf(xmlTexto, baseNome + ".pdf", numero)) _resumo.NotasSalvas.Add(rotulo + " (PDF que faltava)");
+        }
+        else if (existente?.Pdf != null)
+        {
+            baseNome = Path.ChangeExtension(existente.Pdf, null)!;  // só tem o PDF: salva o XML ao lado
+            File.WriteAllText(baseNome + ".xml", xmlTexto, new UTF8Encoding(false));
+            _indice.Registrar(chave, xml: baseNome + ".xml");
+            _resumo.NotasSalvas.Add(rotulo + " (XML que faltava)");
+        }
+        else
+        {
+            Directory.CreateDirectory(pasta);
+            File.WriteAllText(baseNome + ".xml", xmlTexto, new UTF8Encoding(false));
+            _indice.Registrar(chave, xml: baseNome + ".xml");
+            GerarPdf(xmlTexto, baseNome + ".pdf", numero);
+            _resumo.NotasSalvas.Add(rotulo);
+        }
+        if (_indice.Obter(chave)?.Pdf == null && File.Exists(baseNome + ".pdf")) _indice.Registrar(chave, pdf: baseNome + ".pdf");
         estado.Baixadas[chave] = baseNome;
         estado.Pendentes.Remove(chave);
     }
@@ -247,12 +273,51 @@ public class Executor(
         var chave = xml.Descendants(Ns.X + "chNFe").FirstOrDefault()?.Value ?? "";
         var nome = estado.Pendentes.TryGetValue(chave, out var p) ? Rotulo(p) : $"NF {NumeroDaChave(chave)}";
         estado.Pendentes.Remove(chave);
-        if (estado.Baixadas.TryGetValue(chave, out var baseNome))
+        var naPasta = _indice.Obter(chave);
+        string? baseNome = naPasta?.Xml ?? naPasta?.Pdf;
+        if (baseNome != null) baseNome = Path.ChangeExtension(baseNome, null);
+        else if (estado.Baixadas.TryGetValue(chave, out var b)) baseNome = b;
+        if (baseNome != null && Directory.Exists(Path.GetDirectoryName(baseNome)))
         {
             File.WriteAllText(baseNome + " - CANCELAMENTO.xml", d.Xml, new UTF8Encoding(false));
             nome = Path.GetFileName(baseNome);
         }
         _resumo.Canceladas.Add($"{nome} foi CANCELADA pelo fornecedor");
+    }
+
+    private bool GerarPdf(string xmlTexto, string caminho, string numero)
+    {
+        try
+        {
+            _gerarPdf(xmlTexto, caminho);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Escrever($"Erro gerando PDF {caminho}: {e}");
+            _resumo.Avisos.Add($"O XML da NF {numero} foi salvo, mas o PDF não pôde ser gerado.");
+            return false;
+        }
+    }
+
+    /// <summary>Notas na pasta com só o XML (sem PDF): gera o PDF ao lado, sem precisar da SEFAZ.</summary>
+    private void CompletarParciais()
+    {
+        foreach (var (chave, arq) in _indice.Todas().Where(x => x.Arquivos.Xml != null && x.Arquivos.Pdf == null).ToList())
+        {
+            try
+            {
+                var texto = File.ReadAllText(arq.Xml!);
+                if (!texto.Contains("<nfeProc", StringComparison.Ordinal)) continue; // XML sem protocolo: não dá para gerar DANFE confiável
+                var pdf = Path.ChangeExtension(arq.Xml!, ".pdf");
+                if (GerarPdf(texto, pdf, NumeroDaChave(chave)))
+                {
+                    _indice.Registrar(chave, pdf: pdf);
+                    _resumo.NotasSalvas.Add($"NF {NumeroDaChave(chave)} — {Path.GetFileName(pdf)} (PDF que faltava)");
+                }
+            }
+            catch (Exception e) { Log.Escrever($"Não consegui completar {arq.Xml}: {e.Message}"); }
+        }
     }
 
     private static string Rotulo(Pendente p) => $"NF {p.NumeroNota} de {p.Emitente}";

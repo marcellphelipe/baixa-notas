@@ -275,6 +275,115 @@ public class FluxoTestes
     }
 }
 
+public class PastaTestes
+{
+    private static Executor Criar(Configuracao cfg, Estado estado, SefazFalsa sefaz) =>
+        new(cfg, estado, sefaz, _ => { }, () => new Relogio().Agora, new Relogio().Esperar);
+
+    private static string Escrever(string pasta, string relativo, string conteudo)
+    {
+        var caminho = Path.Combine(pasta, relativo);
+        Directory.CreateDirectory(Path.GetDirectoryName(caminho)!);
+        File.WriteAllText(caminho, conteudo);
+        return caminho;
+    }
+
+    [Fact]
+    public void Chaves_de_teste_sao_validas()
+    {
+        Assert.True(IndicePasta.ChaveValida(Dados.ChaveExemplo));
+        Assert.True(IndicePasta.ChaveValida(Dados.ChaveCancelada));
+        Assert.False(IndicePasta.ChaveValida(Dados.ChaveExemplo[..43] + "9"));
+    }
+
+    [Fact]
+    public async Task Nota_baixada_a_mao_pelo_site_nao_e_baixada_de_novo_nem_recebe_ciencia()
+    {
+        using var amb = new Ambiente();
+        // como o consultadanfe salva: chave no nome
+        Escrever(amb.Pasta, $"baixadas a mao/{Dados.ChaveExemplo}.xml", Dados.ProcNFe);
+        Escrever(amb.Pasta, $"baixadas a mao/{Dados.ChaveExemplo}.pdf", "%PDF-falso");
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000002", "000000000000002",
+            new DocumentoDistribuido("000000000000001", "resNFe_v1.01.xsd", Dados.ResNFe(Dados.ChaveExemplo)),
+            new DocumentoDistribuido("000000000000002", "procNFe_v4.00.xsd", Dados.ProcNFe)));
+        var resumo = await Criar(amb.Cfg, new Estado(), sefaz).RodarAsync();
+
+        Assert.Empty(resumo.NotasSalvas);
+        Assert.DoesNotContain(sefaz.Chamadas, c => c.StartsWith("ciencia"));
+        Assert.False(Directory.Exists(Path.Combine(amb.Pasta, "2018")));
+        Assert.Equal(0, resumo.AindaPendentes);
+    }
+
+    [Fact]
+    public async Task Le_a_chave_de_dentro_do_xml_quando_o_nome_nao_tem()
+    {
+        using var amb = new Ambiente();
+        Escrever(amb.Pasta, "2018/09 - Setembro/nota do fornecedor.xml", Dados.ProcNFe);
+        Escrever(amb.Pasta, "2018/09 - Setembro/nota do fornecedor.pdf", "%PDF-falso");
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000001", "000000000000001",
+            new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe)));
+        var estado = new Estado(); // estado perdido: só a pasta diz o que já existe
+        var resumo = await Criar(amb.Cfg, estado, sefaz).RodarAsync();
+        Assert.Empty(resumo.NotasSalvas);
+        Assert.Equal(2, Directory.GetFiles(amb.Pasta, "*", SearchOption.AllDirectories).Length);
+        Assert.Single(estado.ArquivosLidos); // guardou o que leu, para não reler
+    }
+
+    [Fact]
+    public async Task So_o_pdf_na_pasta_salva_o_xml_ao_lado()
+    {
+        using var amb = new Ambiente();
+        var pdf = Escrever(amb.Pasta, $"NFe{Dados.ChaveExemplo}-nfe.pdf", "%PDF-falso");
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000001", "000000000000001",
+            new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe)));
+        var resumo = await Criar(amb.Cfg, new Estado(), sefaz).RodarAsync();
+        Assert.True(File.Exists(Path.ChangeExtension(pdf, ".xml")));
+        Assert.Equal("%PDF-falso", File.ReadAllText(pdf)); // não mexe no PDF existente
+        Assert.Contains(resumo.NotasSalvas, n => n.Contains("XML que faltava"));
+        Assert.Equal(2, Directory.GetFiles(amb.Pasta, "*", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public async Task So_o_xml_na_pasta_gera_o_pdf_ao_lado_sem_consultar_a_sefaz()
+    {
+        using var amb = new Ambiente();
+        var xml = Escrever(amb.Pasta, $"{Dados.ChaveExemplo}.xml", Dados.ProcNFe);
+        var resumo = await Criar(amb.Cfg, new Estado(), new SefazFalsa()).RodarAsync();
+        Assert.StartsWith("%PDF", File.ReadAllText(Path.ChangeExtension(xml, ".pdf")));
+        Assert.Contains(resumo.NotasSalvas, n => n.Contains("PDF que faltava"));
+    }
+
+    [Fact]
+    public async Task Arquivo_de_cancelamento_nao_conta_como_nota()
+    {
+        using var amb = new Ambiente();
+        Escrever(amb.Pasta, "x - CANCELAMENTO.xml", Dados.Cancelamento(Dados.ChaveExemplo));
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000001", "000000000000001",
+            new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe)));
+        var resumo = await Criar(amb.Cfg, new Estado(), sefaz).RodarAsync();
+        Assert.Single(resumo.NotasSalvas);
+    }
+
+    [Fact]
+    public async Task Simulacao_marca_notas_que_ja_estao_na_pasta()
+    {
+        using var amb = new Ambiente();
+        Escrever(amb.Pasta, $"{Dados.ChaveExemplo}.xml", Dados.ProcNFe);
+        Escrever(amb.Pasta, $"{Dados.ChaveExemplo}.pdf", "%PDF-falso");
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000002", "000000000000002",
+            new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe),
+            new DocumentoDistribuido("000000000000002", "resNFe_v1.01.xsd", Dados.ResNFe(Dados.ChaveCancelada, "1", "FORNECEDOR A"))));
+        var res = await Simulacao.RodarAsync(amb.Cfg, new Estado(), sefaz, _ => { });
+        Assert.Contains(res.Itens, i => i.Numero == "26" && i.Situacao == "Já está na pasta");
+        Assert.Contains(res.Itens, i => i.Numero == "289877" && i.Situacao.StartsWith("Aguardando"));
+    }
+}
+
 public class SimulacaoTestes
 {
     [Fact]
