@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:BaixaNotas"
+        x:Class="BaixaNotas.JanelaPrincipal"
+        Title="Baixar Notas Fiscais"
+        Icon="/Assets/icone.ico"
+        Width="860" Height="680" MinWidth="620" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <!-- cabeçalho -->
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Borda}" BorderThickness="0,0,0,1" Padding="28,16">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Image Source="/Assets/icone.png" Width="42" Height="42"/>
+        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="Notas fiscais" FontSize="19" FontWeight="SemiBold"/>
+          <TextBlock x:Name="Empresa" Classes="suave" FontSize="13"/>
+        </StackPanel>
+        <Button x:Name="BotaoConfig" Grid.Column="2" Classes="sutil" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icone" Data="M 120 90 C 136.6 90 150 103.4 150 120 C 150 136.6 136.6 150 120 150 C 103.4 150 90 136.6 90 120 C 90 103.4 103.4 90 120 90 Z M 120 25 V 50 M 120 190 V 215 M 25 120 H 50 M 190 120 H 215 M 53 53 L 71 71 M 169 169 L 187 187 M 53 187 L 71 169 M 169 71 L 187 53"
+                  Stroke="{StaticResource TextoSuave}" Width="18" Height="18"/>
+            <TextBlock Text="Configurações" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="28,24,28,28" Spacing="22" MaxWidth="900">
+
+        <!-- situação -->
+        <Border Classes="cartao" Padding="26">
+          <StackPanel Spacing="22">
+            <Grid ColumnDefinitions="Auto,*">
+              <Border x:Name="StatusCirculo" Width="60" Height="60" CornerRadius="30" VerticalAlignment="Top">
+                <ContentControl x:Name="StatusIcone" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="20,2,0,0" Spacing="6" VerticalAlignment="Center">
+                <TextBlock x:Name="StatusTitulo" Classes="titulo" TextWrapping="Wrap"/>
+                <TextBlock x:Name="StatusDetalhe" Classes="suave" TextWrapping="Wrap" FontSize="14.5" LineHeight="21"/>
+                <ProgressBar x:Name="Progresso" IsIndeterminate="True" IsVisible="False" Margin="0,8,0,0" Height="6" CornerRadius="3"
+                             Foreground="{StaticResource Destaque}" Background="{StaticResource DestaqueClaro}"/>
+              </StackPanel>
+            </Grid>
+            <WrapPanel Orientation="Horizontal">
+              <Button x:Name="BotaoBuscar" Classes="principal" Margin="0,0,12,8">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icone" Data="M 120 40 V 150 M 70 105 L 120 155 L 170 105 M 50 200 H 190" Stroke="White" Width="18" Height="18"/>
+                  <TextBlock Text="Buscar notas agora" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="BotaoPasta" Classes="secundario" Margin="0,0,12,8">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icone" Data="M 30 70 V 185 A 15 15 0 0 0 45 200 H 195 A 15 15 0 0 0 210 185 V 95 A 15 15 0 0 0 195 80 H 120 L 100 55 H 45 A 15 15 0 0 0 30 70 Z"
+                        Stroke="{StaticResource Destaque}" Width="18" Height="18"/>
+                  <TextBlock Text="Abrir pasta das notas" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- notas desta busca -->
+        <StackPanel x:Name="SecaoNotas" Spacing="12" IsVisible="False">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="TituloNotas" Classes="secao"/>
+            <TextBlock x:Name="ContagemNotas" Grid.Column="1" Classes="suave" VerticalAlignment="Bottom"/>
+          </Grid>
+          <Border Classes="cartao" Padding="0" ClipToBounds="True">
+            <ItemsControl x:Name="ListaNotas">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:LinhaNota">
+                  <Border BorderBrush="{StaticResource Borda}" BorderThickness="{Binding Separador}" Padding="20,14">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Width="36" Height="36" CornerRadius="18" Background="{Binding Fundo}" VerticalAlignment="Center">
+                        <Path Classes="icone" Data="{Binding Icone}" Stroke="{Binding Cor}" Width="18" Height="18"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Subtitulo}" Classes="suave" FontSize="13"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="4">
+                        <TextBlock Text="{Binding Valor}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        <Border Background="{Binding Fundo}" CornerRadius="10" Padding="8,2" HorizontalAlignment="Right">
+                          <TextBlock Text="{Binding Situacao}" Foreground="{Binding Cor}" FontSize="12" FontWeight="Medium"/>
+                        </Border>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
+
+        <!-- detalhes técnicos -->
+        <Expander x:Name="Detalhes" Header="Detalhes da execução" HorizontalAlignment="Stretch">
+          <SelectableTextBlock x:Name="TextoDetalhes" FontSize="12.5" Classes="suave" TextWrapping="Wrap" LineHeight="19"/>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

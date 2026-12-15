@@ -1,0 +1,109 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="BaixaNotas.JanelaConfiguracao"
+        Title="Configuração — Baixar Notas Fiscais"
+        Icon="/Assets/icone.ico"
+        Width="760" Height="820" MinWidth="600" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <!-- rodapé com as ações -->
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Borda}" BorderThickness="0,1,0,0" Padding="28,14">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Button x:Name="BotaoSimular" Classes="secundario" Padding="16,10" FontSize="14">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icone" Data="M 105 40 C 140.9 40 170 69.1 170 105 C 170 140.9 140.9 170 105 170 C 69.1 170 40 140.9 40 105 C 40 69.1 69.1 40 105 40 Z M 153 153 L 200 200" Stroke="{StaticResource Destaque}" Width="16" Height="16"/>
+            <TextBlock Text="Simular (testar sem baixar)" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="BotaoCancelar" Grid.Column="2" Classes="sutil" Margin="0,0,8,0" Padding="16,10">Cancelar</Button>
+        <Button x:Name="BotaoSalvar" Grid.Column="3" Classes="principal" Padding="28,10">Salvar</Button>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="28,24,28,28" Spacing="18" MaxWidth="820">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Configuração" Classes="titulo"/>
+          <TextBlock Text="Preencha uma vez só. Depois, é só clicar em &quot;Buscar notas agora&quot;." Classes="suave"/>
+        </StackPanel>
+
+        <!-- 1. certificado -->
+        <Border Classes="cartao">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource DestaqueClaro}">
+                <TextBlock Text="1" FontWeight="Bold" Foreground="{StaticResource Destaque}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Certificado digital da empresa" Classes="secao" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <RadioButton x:Name="OpcaoArquivo" GroupName="cert" Content="Arquivo do certificado (.pfx)" IsChecked="True"/>
+            <Grid x:Name="GrupoArquivo" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="28,0,0,0">
+              <TextBlock Text="Arquivo" Classes="rotulo"/>
+              <TextBox x:Name="CaixaPfx" Grid.Row="1" Watermark="Escolha o arquivo .pfx do certificado"/>
+              <Button x:Name="BotaoProcurar" Grid.Row="1" Grid.Column="1" Classes="secundario" Margin="8,0,0,0" Padding="14,8" FontSize="14">Procurar…</Button>
+              <TextBlock Text="Senha do certificado" Grid.Row="2" Classes="rotulo" Margin="0,12,0,6"/>
+              <TextBox x:Name="CaixaSenha" Grid.Row="3" PasswordChar="●" MaxWidth="320" HorizontalAlignment="Left" Width="320"/>
+            </Grid>
+
+            <RadioButton x:Name="OpcaoInstalado" GroupName="cert" Content="Certificado instalado no Windows ou token/cartão (A3)"/>
+            <ComboBox x:Name="ListaCertificados" Margin="28,0,0,0" HorizontalAlignment="Stretch" IsEnabled="False"/>
+
+            <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
+              <Button x:Name="BotaoVerificar" Classes="secundario" Padding="14,8" FontSize="14" VerticalAlignment="Top">Verificar certificado</Button>
+              <Border x:Name="ResultadoCertificado" Grid.Column="1" Margin="12,0,0,0" CornerRadius="10" Padding="12,8" IsVisible="False">
+                <Grid ColumnDefinitions="Auto,*">
+                  <ContentControl x:Name="IconeCertificado" VerticalAlignment="Top" Margin="0,1,10,0"/>
+                  <TextBlock x:Name="TextoCertificado" Grid.Column="1" TextWrapping="Wrap" FontWeight="Medium" LineHeight="20"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- 2. empresa -->
+        <Border Classes="cartao">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource DestaqueClaro}">
+                <TextBlock Text="2" FontWeight="Bold" Foreground="{StaticResource Destaque}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Empresa" Classes="secao" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,24,Auto" RowDefinitions="Auto,Auto">
+              <TextBlock Text="CNPJ (vem do certificado)" Classes="rotulo"/>
+              <TextBox x:Name="CaixaCnpj" Grid.Row="1" Width="230"/>
+              <TextBlock Text="Estado" Grid.Column="2" Classes="rotulo"/>
+              <ComboBox x:Name="ListaUf" Grid.Row="1" Grid.Column="2" Width="100"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- 3. pasta -->
+        <Border Classes="cartao">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource DestaqueClaro}">
+                <TextBlock Text="3" FontWeight="Bold" Foreground="{StaticResource Destaque}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Pasta das notas" Classes="secao" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <TextBlock Text="Pasta NOTAS FISCAIS" Classes="rotulo"/>
+              <TextBox x:Name="CaixaPasta" Grid.Row="1" Watermark="Escolha a pasta onde ficam as notas"/>
+              <Button x:Name="BotaoEscolher" Grid.Row="1" Grid.Column="1" Classes="secundario" Margin="8,0,0,0" Padding="14,8" FontSize="14">Escolher…</Button>
+            </Grid>
+            <Border Background="{StaticResource Fundo}" CornerRadius="10" Padding="14,10">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Como as notas são organizadas" FontWeight="Medium" FontSize="13"/>
+                <TextBlock Classes="suave" FontSize="13" TextWrapping="Wrap" LineHeight="19"
+                           Text="Cada nota vai para a pasta do mês que já existe, por exemplo 2026\11 - NF NOVEMBRO 26, com o XML e o PDF lado a lado. Se a pasta do mês não existir, ela é criada nesse mesmo padrão. Notas que já estão na pasta não são baixadas de novo."/>
+              </StackPanel>
+            </Border>
+            <CheckBox x:Name="IniciarComWindows" IsChecked="True" Content="Abrir sozinho e buscar as notas quando o computador ligar"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

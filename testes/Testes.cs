@@ -145,6 +145,8 @@ public class FluxoTestes
         Assert.Single(resumo.Canceladas);
         Assert.Equal(0, resumo.AindaPendentes);
         Assert.Empty(resumo.Avisos);
+        Assert.Contains(resumo.Itens, i => i.Tipo == TipoItem.Salva && i.Numero == "26" && i.Valor == 500m);
+        Assert.Contains(resumo.Itens, i => i.Tipo == TipoItem.Cancelada && i.Numero == "289877");
 
         // estado persistido em disco
         var salvo = Estado.Carregar();
@@ -218,6 +220,7 @@ public class FluxoTestes
         var resumo = await Criar(amb.Cfg, new Estado(), sefaz, relogio).RodarAsync();
         Assert.Equal(2, relogio.Esperas.Count); // 3 ciclos = 2 esperas
         Assert.Equal(1, resumo.AindaPendentes);
+        Assert.Contains(resumo.Itens, i => i.Tipo == TipoItem.Pendente && i.Valor == 137.80m);
     }
 
     [Fact]

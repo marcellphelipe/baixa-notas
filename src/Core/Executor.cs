@@ -4,8 +4,18 @@ using System.Xml.Linq;
 
 namespace BaixaNotas;
 
+public enum TipoItem { Salva, PdfCompletado, XmlCompletado, Cancelada, Pendente }
+
+/// <summary>Uma nota no resumo da busca, para a tela mostrar em lista.</summary>
+public record ItemNota(TipoItem Tipo, string Numero, string Emitente, DateTimeOffset? Data, decimal? Valor);
+
+/// <summary>Situação no meio da busca, quando o programa vai esperar a SEFAZ liberar notas.</summary>
+public record Progresso(IReadOnlyList<ItemNota> Itens, IReadOnlyList<ItemNota> Pendentes, DateTimeOffset ProximaTentativa);
+
 public class Resumo
 {
+    /// <summary>As notas desta busca (salvas, completadas, canceladas e pendentes).</summary>
+    public List<ItemNota> Itens { get; } = new();
     public List<string> NotasSalvas { get; } = new();
     public List<string> Canceladas { get; } = new();
     public List<string> Avisos { get; } = new();
@@ -26,7 +36,8 @@ public class Executor(
     Action<string> mostrar,
     Func<DateTimeOffset>? relogio = null,
     Func<TimeSpan, CancellationToken, Task>? esperar = null,
-    Action<string, string>? gerarPdf = null)
+    Action<string, string>? gerarPdf = null,
+    Action<Progresso>? progresso = null)
 {
     private readonly Func<DateTimeOffset> _agora = relogio ?? (() => DateTimeOffset.Now);
     private readonly Func<TimeSpan, CancellationToken, Task> _esperar = esperar ?? Task.Delay;
@@ -61,6 +72,7 @@ public class Executor(
             var aguardando = estado.Pendentes.Values.Count(p => p.CienciaEm != null);
             if (aguardando == 0 || ciclo == cfg.MaxCiclos) break;
 
+            progresso?.Invoke(new Progresso(_resumo.Itens.ToList(), PendentesComoItens(p => p.CienciaEm != null), Proxima()));
             if (_resumo.NotasSalvas.Count > 0) mostrar($"{_resumo.NotasSalvas.Count} nota(s) salva(s) até agora.");
             mostrar($"Faltam {aguardando} nota(s), que a SEFAZ libera em até 1 hora:");
             foreach (var p in estado.Pendentes.Values.Where(p => p.CienciaEm != null).OrderBy(p => p.DataEmissao))
@@ -68,6 +80,7 @@ public class Executor(
             mostrar($"Vou buscar de novo às {Proxima():HH:mm}. Pode minimizar esta janela; se fechar, elas virão na próxima vez.");
         }
         _resumo.AindaPendentes = estado.Pendentes.Count;
+        _resumo.Itens.AddRange(PendentesComoItens(_ => true));
         return _resumo;
     }
 
@@ -207,6 +220,7 @@ public class Executor(
         if (situacao is "2" or "3")
         {
             _resumo.Canceladas.Add($"NF {NumeroDaChave(chave)} de {emitente} ({(situacao == "3" ? "cancelada" : "denegada")})");
+            _resumo.Itens.Add(new ItemNota(TipoItem.Cancelada, NumeroDaChave(chave), emitente, Data((string?)r.Element(Ns.X + "dhEmi")), Decimal((string?)r.Element(Ns.X + "vNF"))));
             estado.Pendentes.Remove(chave);
             return;
         }
@@ -236,6 +250,8 @@ public class Executor(
         var baseNome = Path.Combine(pasta, Formatar.NomeArquivo($"{dhEmi:yyyy-MM-dd} - NF {numero} - {emitente}"));
 
         var rotulo = $"NF {numero} — {emitente} — {dhEmi:dd/MM/yyyy}";
+        var valor = Decimal(inf.Element(Ns.X + "total")?.Element(Ns.X + "ICMSTot")?.Element(Ns.X + "vNF")?.Value);
+        void Item(TipoItem t) => _resumo.Itens.Add(new ItemNota(t, numero, emitente, dhEmi, valor));
         var existente = _indice.Obter(chave);
         if (existente?.Completa == true)
         {
@@ -244,7 +260,7 @@ public class Executor(
         else if (existente?.Xml != null)
         {
             baseNome = Path.ChangeExtension(existente.Xml, null)!;  // só tem o XML: gera o PDF ao lado
-            if (GerarPdf(xmlTexto, baseNome + ".pdf", numero)) _resumo.NotasSalvas.Add(rotulo + " (PDF que faltava)");
+            if (GerarPdf(xmlTexto, baseNome + ".pdf", numero)) { _resumo.NotasSalvas.Add(rotulo + " (PDF que faltava)"); Item(TipoItem.PdfCompletado); }
         }
         else if (existente?.Pdf != null)
         {
@@ -252,6 +268,7 @@ public class Executor(
             File.WriteAllText(baseNome + ".xml", xmlTexto, new UTF8Encoding(false));
             _indice.Registrar(chave, xml: baseNome + ".xml");
             _resumo.NotasSalvas.Add(rotulo + " (XML que faltava)");
+            Item(TipoItem.XmlCompletado);
         }
         else
         {
@@ -260,6 +277,7 @@ public class Executor(
             _indice.Registrar(chave, xml: baseNome + ".xml");
             GerarPdf(xmlTexto, baseNome + ".pdf", numero);
             _resumo.NotasSalvas.Add(rotulo);
+            Item(TipoItem.Salva);
         }
         if (_indice.Obter(chave)?.Pdf == null && File.Exists(baseNome + ".pdf")) _indice.Registrar(chave, pdf: baseNome + ".pdf");
         estado.Baixadas[chave] = baseNome;
@@ -272,6 +290,7 @@ public class Executor(
         if (tp is not ("110111" or "110112")) return; // só cancelamentos interessam
         var chave = xml.Descendants(Ns.X + "chNFe").FirstOrDefault()?.Value ?? "";
         var nome = estado.Pendentes.TryGetValue(chave, out var p) ? Rotulo(p) : $"NF {NumeroDaChave(chave)}";
+        _resumo.Itens.Add(new ItemNota(TipoItem.Cancelada, NumeroDaChave(chave), p?.Emitente ?? "", Data(p?.DataEmissao), p?.Valor));
         estado.Pendentes.Remove(chave);
         var naPasta = _indice.Obter(chave);
         string? baseNome = naPasta?.Xml ?? naPasta?.Pdf;
@@ -314,11 +333,28 @@ public class Executor(
                 {
                     _indice.Registrar(chave, pdf: pdf);
                     _resumo.NotasSalvas.Add($"NF {NumeroDaChave(chave)} — {Path.GetFileName(pdf)} (PDF que faltava)");
+                    try
+                    {
+                        var l = new LeitorNFe(XDocument.Parse(texto));
+                        _resumo.Itens.Add(new ItemNota(TipoItem.PdfCompletado, l.Ide("nNF"), l.Emit("xNome"), Data(l.Ide("dhEmi")),
+                            Decimal(XDocument.Parse(texto).Descendants(Ns.X + "vNF").FirstOrDefault()?.Value)));
+                    }
+                    catch { _resumo.Itens.Add(new ItemNota(TipoItem.PdfCompletado, NumeroDaChave(chave), Path.GetFileNameWithoutExtension(pdf), null, null)); }
                 }
             }
             catch (Exception e) { Log.Escrever($"Não consegui completar {arq.Xml}: {e.Message}"); }
         }
     }
+
+    private List<ItemNota> PendentesComoItens(Func<Pendente, bool> filtro) =>
+        estado.Pendentes.Values.Where(filtro).OrderBy(p => p.DataEmissao)
+            .Select(p => new ItemNota(TipoItem.Pendente, p.NumeroNota ?? "?", p.Emitente, Data(p.DataEmissao), p.Valor)).ToList();
+
+    private static DateTimeOffset? Data(string? iso) =>
+        DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    private static decimal? Decimal(string? v) =>
+        decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
 
     private static string Rotulo(Pendente p) => $"NF {p.NumeroNota} de {p.Emitente}";
     private static string NumeroDaChave(string chave) => chave.Length == 44 ? int.Parse(chave.Substring(25, 9)).ToString() : "?";

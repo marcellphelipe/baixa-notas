@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:BaixaNotas"
+        x:Class="BaixaNotas.JanelaSimulacao"
+        Title="Simulação — nada é baixado nem registrado"
+        Icon="/Assets/icone.ico"
+        Width="900" Height="640" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Borda}" BorderThickness="0,1,0,0" Padding="28,14">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="Rodape" Classes="suave" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,20,0" LineHeight="19"/>
+        <Button x:Name="BotaoFechar" Grid.Column="1" Classes="principal" Padding="28,10" IsCancel="True">Fechar</Button>
+      </Grid>
+    </Border>
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="28,24,28,20">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border x:Name="StatusCirculo" Width="52" Height="52" CornerRadius="26">
+          <ContentControl x:Name="StatusIcone" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="4">
+          <TextBlock x:Name="StatusTitulo" Classes="titulo" FontSize="20" TextWrapping="Wrap"/>
+          <TextBlock x:Name="StatusDetalhe" Classes="suave" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
+      <ProgressBar x:Name="Progresso" Grid.Row="1" IsIndeterminate="True" Margin="0,16,0,0" Height="6" CornerRadius="3"
+                   Foreground="{StaticResource Destaque}" Background="{StaticResource DestaqueClaro}"/>
+
+      <Border x:Name="Tabela" Grid.Row="2" Classes="cartao" Padding="0" Margin="0,18,0,0" ClipToBounds="True" IsVisible="False">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Background="#F8FAFC" BorderBrush="{StaticResource Borda}" BorderThickness="0,0,0,1" Padding="20,10">
+            <Grid ColumnDefinitions="100,80,*,120,190">
+              <TextBlock Text="DATA" Classes="suave" FontSize="11.5" FontWeight="SemiBold"/>
+              <TextBlock Grid.Column="1" Text="NF" Classes="suave" FontSize="11.5" FontWeight="SemiBold"/>
+              <TextBlock Grid.Column="2" Text="FORNECEDOR" Classes="suave" FontSize="11.5" FontWeight="SemiBold"/>
+              <TextBlock Grid.Column="3" Text="VALOR" Classes="suave" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+              <TextBlock Grid.Column="4" Text="SITUAÇÃO" Classes="suave" FontSize="11.5" FontWeight="SemiBold"/>
+            </Grid>
+          </Border>
+          <ScrollViewer>
+            <ItemsControl x:Name="Lista">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:LinhaSimulacao">
+                  <Border BorderBrush="{StaticResource Borda}" BorderThickness="0,0,0,1" Padding="20,11">
+                    <Grid ColumnDefinitions="100,80,*,120,190">
+                      <TextBlock Text="{Binding Data}" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Numero}" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" Text="{Binding Emitente}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="3" Text="{Binding Valor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                      <Border Grid.Column="4" Background="{Binding Fundo}" CornerRadius="10" Padding="10,3" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Situacao}" Foreground="{Binding Cor}" FontSize="12.5" FontWeight="Medium"/>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

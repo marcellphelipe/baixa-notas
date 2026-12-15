@@ -51,13 +51,13 @@ Feche o programa se estiver aberto, baixe a versão nova e abra. Ela substitui a
 ## Desenvolvimento
 
 - `src/Core`: lógica (SEFAZ, assinatura, DANFE, simulação). `net8.0`, testável em qualquer sistema.
-- `src/App`: janelas (WinForms, `net8.0-windows`).
+- `src/App`: janelas em [Avalonia](https://avaloniaui.net/) (`net8.0`); dá para renderizar as telas fora do Windows, com o Avalonia.Headless.
 - `testes`: testes automatizados (`dotnet test testes`).
 
 Gerar o executável:
 
 ```
-dotnet publish src/App -c Release -o publicar
+dotnet publish src/App -c Release -r win-x64 -o publicar
 ```
 
 O PDF usa o [QuestPDF](https://www.questpdf.com/) (licença Community, gratuita para empresas com faturamento anual abaixo de US$ 1 milhão).

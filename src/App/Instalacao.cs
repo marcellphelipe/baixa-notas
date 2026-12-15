@@ -17,6 +17,7 @@ public static class Instalacao
     /// <summary>Instala/atualiza. Devolve uma frase para mostrar ao usuário, ou null se nada mudou.</summary>
     public static string? Instalar(bool iniciarComWindows)
     {
+        if (!OperatingSystem.IsWindows()) return null;
         string? msg = null;
         if (!RodandoDaInstalacao && Environment.ProcessPath != null)
         {
@@ -32,6 +33,7 @@ public static class Instalacao
 
     public static void IniciarComWindows(bool ligar)
     {
+        if (!OperatingSystem.IsWindows()) return;
         using var k = Registry.CurrentUser.CreateSubKey(ChaveRun);
         if (ligar) k.SetValue(ValorRun, $"\"{ExeInstalado}\" --auto");
         else if (k.GetValue(ValorRun) != null) k.DeleteValue(ValorRun);
@@ -39,6 +41,7 @@ public static class Instalacao
 
     private static void CriarAtalho(string caminho)
     {
+        if (!OperatingSystem.IsWindows()) return;
         try
         {
             var tipo = Type.GetTypeFromProgID("WScript.Shell");
