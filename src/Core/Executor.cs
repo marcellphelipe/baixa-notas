@@ -232,7 +232,7 @@ public class Executor(
         var emitente = (string?)emit.Element(Ns.X + "xNome") ?? "Fornecedor";
         var dhEmi = DateTimeOffset.Parse((string?)ide.Element(Ns.X + "dhEmi") ?? (string?)ide.Element(Ns.X + "dEmi") ?? _agora().ToString("o"), CultureInfo.InvariantCulture);
 
-        var pasta = Path.Combine(cfg.PastaDestino, dhEmi.ToString("yyyy"), $"{dhEmi:MM} - {Formatar.NomeMes(dhEmi.Month)}");
+        var pasta = PastasDoMes.Localizar(cfg.PastaDestino, dhEmi);
         var baseNome = Path.Combine(pasta, Formatar.NomeArquivo($"{dhEmi:yyyy-MM-dd} - NF {numero} - {emitente}"));
 
         var rotulo = $"NF {numero} — {emitente} — {dhEmi:dd/MM/yyyy}";

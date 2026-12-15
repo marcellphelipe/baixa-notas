@@ -134,7 +134,7 @@ public class FluxoTestes
         Assert.Single(relogio.Esperas);
         Assert.Equal(Executor.IntervaloSefaz, relogio.Esperas[0]);
 
-        var pasta = Path.Combine(amb.Pasta, "2018", "09 - Setembro");
+        var pasta = Path.Combine(amb.Pasta, "2018", "09 - NF SETEMBRO 18");
         var baseNome = Path.Combine(pasta, "2018-09-25 - NF 26 - UMA RAZAO SOCIAL DE TESTE QUALQUER");
         Assert.True(File.Exists(baseNome + ".xml"));
         Assert.True(File.Exists(baseNome + ".pdf"));
@@ -240,7 +240,7 @@ public class FluxoTestes
             new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe),
             new DocumentoDistribuido("000000000000002", "procEventoNFe_v1.00.xsd", Dados.Cancelamento(Dados.ChaveExemplo))));
         var resumo = await Criar(amb.Cfg, new Estado(), sefaz, new Relogio()).RodarAsync();
-        var arquivo = Path.Combine(amb.Pasta, "2018", "09 - Setembro", "2018-09-25 - NF 26 - UMA RAZAO SOCIAL DE TESTE QUALQUER - CANCELAMENTO.xml");
+        var arquivo = Path.Combine(amb.Pasta, "2018", "09 - NF SETEMBRO 18", "2018-09-25 - NF 26 - UMA RAZAO SOCIAL DE TESTE QUALQUER - CANCELAMENTO.xml");
         Assert.True(File.Exists(arquivo));
         Assert.Single(resumo.Canceladas);
     }
@@ -381,6 +381,44 @@ public class PastaTestes
         var res = await Simulacao.RodarAsync(amb.Cfg, new Estado(), sefaz, _ => { });
         Assert.Contains(res.Itens, i => i.Numero == "26" && i.Situacao == "Já está na pasta");
         Assert.Contains(res.Itens, i => i.Numero == "289877" && i.Situacao.StartsWith("Aguardando"));
+    }
+}
+
+public class PastasDoMesTestes
+{
+    [Fact]
+    public void Cria_no_padrao_do_escritorio_quando_nao_existe()
+    {
+        using var amb = new Ambiente();
+        var d = new DateTimeOffset(2026, 3, 5, 10, 0, 0, TimeSpan.FromHours(-3));
+        Assert.Equal(Path.Combine(amb.Pasta, "2026", "03 - NF MARÇO 26"), PastasDoMes.Localizar(amb.Pasta, d));
+    }
+
+    [Fact]
+    public void Reaproveita_pastas_existentes_mesmo_com_nome_diferente()
+    {
+        using var amb = new Ambiente();
+        foreach (var n in new[] { "01 - NF JANEIRO 26", "05 - NF MAIO DE 26", "06 - NG JUNHO 26", "11 - NF NOVEMBRO 26", "12 - NF DEZEMBRO 26" })
+            Directory.CreateDirectory(Path.Combine(amb.Pasta, "2026", n));
+        DateTimeOffset Mes(int m) => new(2026, m, 10, 0, 0, 0, TimeSpan.FromHours(-3));
+        Assert.EndsWith("05 - NF MAIO DE 26", PastasDoMes.Localizar(amb.Pasta, Mes(5)));
+        Assert.EndsWith("06 - NG JUNHO 26", PastasDoMes.Localizar(amb.Pasta, Mes(6)));
+        Assert.EndsWith("01 - NF JANEIRO 26", PastasDoMes.Localizar(amb.Pasta, Mes(1)));   // "1" não confunde com 11 ou 12
+        Assert.EndsWith("11 - NF NOVEMBRO 26", PastasDoMes.Localizar(amb.Pasta, Mes(11)));
+        Assert.EndsWith("02 - NF FEVEREIRO 26", PastasDoMes.Localizar(amb.Pasta, Mes(2))); // não existe: padrão
+    }
+
+    [Fact]
+    public async Task Nota_vai_para_a_pasta_do_mes_que_ja_existe()
+    {
+        using var amb = new Ambiente();
+        var existente = Directory.CreateDirectory(Path.Combine(amb.Pasta, "2018", "09 - NG SETEMBRO DE 18")).FullName;
+        var sefaz = new SefazFalsa();
+        sefaz.RespostasNsu.Enqueue(_ => SefazFalsa.Docs("000000000000001", "000000000000001",
+            new DocumentoDistribuido("000000000000001", "procNFe_v4.00.xsd", Dados.ProcNFe)));
+        await new Executor(amb.Cfg, new Estado(), sefaz, _ => { }, () => new Relogio().Agora, new Relogio().Esperar).RodarAsync();
+        Assert.Equal(2, Directory.GetFiles(existente).Length);
+        Assert.Single(Directory.GetDirectories(Path.Combine(amb.Pasta, "2018")));
     }
 }
 

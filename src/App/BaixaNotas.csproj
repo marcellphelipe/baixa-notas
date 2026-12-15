@@ -9,7 +9,7 @@
     <AssemblyName>BaixaNotas</AssemblyName>
     <RootNamespace>BaixaNotas</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>2.1.1</Version>
+    <Version>2.2.0</Version>
     <!-- executável único: inclui tudo (inclusive a fonte usada no PDF) dentro do .exe -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

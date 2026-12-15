@@ -20,9 +20,11 @@ Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informa
 As notas ficam assim:
 
 ```
-Pasta\2026\11 - Novembro\2026-11-30 - NF 289877 - FORNECEDOR.xml
-Pasta\2026\11 - Novembro\2026-11-30 - NF 289877 - FORNECEDOR.pdf
+NOTAS FISCAIS\2026\11 - NF NOVEMBRO 26\2026-11-30 - NF 289877 - FORNECEDOR.xml
+NOTAS FISCAIS\2026\11 - NF NOVEMBRO 26\2026-11-30 - NF 289877 - FORNECEDOR.pdf
 ```
+
+Se a pasta do ano ou do mês já existir, ela é reconhecida pelo número no início do nome (ex.: `06 - NG JUNHO 26`) e usada como está. Só quando não existe é que o programa cria uma nova nesse padrão.
 
 ## Como funciona
 

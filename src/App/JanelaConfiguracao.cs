@@ -74,7 +74,7 @@ public class JanelaConfiguracao : Form
         var escolher = Estilo.Botao("Escolher...");
         escolher.Margin = new Padding(0);
         Campo("Pasta:", _txtPasta, escolher);
-        var exemplo = Estilo.Rotulo(@"As notas ficam separadas por ano e mês. Ex.: Pasta\2026\11 - Novembro\2026-11-30 - NF 289877 - FORNECEDOR.pdf", Estilo.Pequena, Estilo.Cinza);
+        var exemplo = Estilo.Rotulo(@"Escolha a pasta NOTAS FISCAIS. As notas vão para a pasta do mês que já existe (ex.: 2026\11 - NF NOVEMBRO 26); se não existir, ela é criada nesse padrão.", Estilo.Pequena, Estilo.Cinza);
         exemplo.Margin = new Padding(20, 0, 0, 4);
         Linha(exemplo);
         Linha(_chkIniciar);
