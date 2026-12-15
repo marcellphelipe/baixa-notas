@@ -83,7 +83,7 @@ public partial class JanelaPrincipal : Window
         StatusIcone.Content = Icones.Criar(icone, cor, 28, 2.2);
         StatusTitulo.Text = titulo;
         StatusDetalhe.Text = detalhe;
-        Progresso.IsVisible = progresso;
+        Progresso.IsVisible = false; // barra animada redesenha a tela o tempo todo: gasta processador à toa
         BotaoBuscar.IsEnabled = !progresso;
         BotaoConfig.IsEnabled = !progresso;
     }
@@ -109,7 +109,7 @@ public partial class JanelaPrincipal : Window
         Status(Icones.Relogio, Cores.Ambar, Cores.AmbarClaro,
             $"Aguardando a SEFAZ liberar {p.Pendentes.Count} nota(s)",
             (salvas > 0 ? $"{salvas} nota(s) já salva(s). " : "") +
-            $"A SEFAZ só deixa buscar de novo às {p.ProximaTentativa:HH:mm}. Pode minimizar esta janela. Se fechar, as notas que faltam vêm na próxima vez.",
+            $"A SEFAZ só deixa buscar de novo às {p.ProximaTentativa:HH:mm}. Se fechar o programa, as notas que faltam vêm na próxima vez que abrir.",
             true);
         PreencherLista("Nesta busca", p.Itens.Concat(p.Pendentes));
     }
@@ -156,7 +156,7 @@ public partial class JanelaPrincipal : Window
     public void Escrever(string msg)
     {
         TextoDetalhes.Text += $"{DateTime.Now:HH:mm:ss}  {msg}\n";
-        if (_rodando && Progresso.IsVisible && StatusTitulo.Text?.StartsWith("Buscando") == true) StatusDetalhe.Text = msg;
+        if (_rodando && StatusTitulo.Text?.StartsWith("Buscando") == true) StatusDetalhe.Text = msg;
     }
 
     private void PreencherLista(string titulo, IEnumerable<ItemNota> itens)
@@ -220,6 +220,7 @@ public partial class JanelaPrincipal : Window
         catch (Exception e) { erro = "Erro inesperado: " + e.Message; Log.Escrever("ERRO: " + e); }
 
         _rodando = false;
+        Economia.LiberarMemoria();
         if (_fecharMesmo) return;
         if (erro != null)
         {

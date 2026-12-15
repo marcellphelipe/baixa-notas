@@ -102,7 +102,6 @@
                            Text="Cada nota vai para a pasta do mês que já existe, por exemplo 2026\11 - NF NOVEMBRO 26, com o XML e o PDF lado a lado. Se a pasta do mês não existir, ela é criada nesse mesmo padrão. Notas que já estão na pasta não são baixadas de novo."/>
               </StackPanel>
             </Border>
-            <CheckBox x:Name="IniciarComWindows" IsChecked="True" Content="Abrir sozinho e buscar as notas quando o computador ligar"/>
           </StackPanel>
         </Border>
       </StackPanel>

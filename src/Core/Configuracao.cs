@@ -48,7 +48,7 @@ public class Configuracao
     public string NomeEmpresa { get; set; } = "";
 
     /// <summary>Abrir o programa sozinho quando o Windows iniciar.</summary>
-    public bool IniciarComWindows { get; set; } = true;
+    public bool IniciarComWindows { get; set; } = false; // não usado: o programa não abre mais sozinho
 
     /// <summary>Sigla do estado da empresa (ex.: SP).</summary>
     public string Uf { get; set; } = "SP";
@@ -70,6 +70,8 @@ public class Configuracao
 
     /// <summary>Quantas vezes, no máximo, o programa espera 1 hora e tenta de novo quando há notas aguardando liberação.</summary>
     public int MaxCiclos { get; set; } = 3;
+    /// <summary>Ficar aberto esperando a SEFAZ liberar as notas (até MaxCiclos vezes). Desligado: faz uma passada e termina.</summary>
+    public bool EsperarLiberacao { get; set; } = false;
 
     public static Configuracao? Carregar() => Json.Ler<Configuracao>(Locais.ArquivoConfig);
     public void Salvar() => Json.Gravar(Locais.ArquivoConfig, this);

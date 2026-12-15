@@ -19,7 +19,7 @@ public class Ambiente : IDisposable
 
     public Ambiente() => Environment.SetEnvironmentVariable("BAIXANOTAS_HOME", Home);
 
-    public Configuracao Cfg => new() { Cnpj = "11222333000181", Uf = "SP", PastaDestino = Pasta, MaxCiclos = 3 };
+    public Configuracao Cfg => new() { Cnpj = "11222333000181", Uf = "SP", PastaDestino = Pasta, MaxCiclos = 3, EsperarLiberacao = true };
 
     public void Dispose()
     {
@@ -210,6 +210,21 @@ public class FluxoTestes
     }
 
     [Fact]
+    public async Task Sem_esperar_nao_fica_aberto_aguardando_a_sefaz()
+    {
+        using var amb = new Ambiente();
+        var cfg = amb.Cfg; cfg.EsperarLiberacao = false;
+        var relogio = new Relogio();
+        var estado = new Estado { ProximaConsultaPermitida = relogio.Agora.AddMinutes(20) };
+        var sefaz = new SefazFalsa();
+        var msgs = new List<string>();
+        await Criar(cfg, estado, sefaz, relogio, msgs).RodarAsync();
+        Assert.Empty(relogio.Esperas);
+        Assert.DoesNotContain(sefaz.Chamadas, c => c.StartsWith("nsu"));
+        Assert.Contains(msgs, m => m.Contains("próxima vez"));
+    }
+
+    [Fact]
     public async Task Para_de_esperar_depois_do_maximo_de_ciclos()
     {
         using var amb = new Ambiente();
@@ -332,6 +347,16 @@ public class PastaTestes
         Assert.Empty(resumo.NotasSalvas);
         Assert.Equal(2, Directory.GetFiles(amb.Pasta, "*", SearchOption.AllDirectories).Length);
         Assert.Single(estado.ArquivosLidos); // guardou o que leu, para não reler
+    }
+
+    [Fact]
+    public async Task Nao_le_pastas_de_meses_antigos_sem_necessidade()
+    {
+        using var amb = new Ambiente();
+        var antigo = Escrever(amb.Pasta, "2020/03 - NF MARÇO 20/nota velha.xml", Dados.ProcNFe);
+        var estado = new Estado();
+        await Criar(amb.Cfg, estado, new SefazFalsa()).RodarAsync();
+        Assert.False(estado.ArquivosLidos.ContainsKey(antigo)); // nem abriu o arquivo
     }
 
     [Fact]

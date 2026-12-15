@@ -1,6 +1,6 @@
 # Baixar Notas Fiscais
 
-Programa para Windows (e Mac, em teste) que baixa sozinho as notas fiscais (NF-e) recebidas pelo CNPJ da empresa, direto da SEFAZ, e salva o XML e o PDF (DANFE) numa pasta organizada por ano e mês. Ninguém precisa digitar chave de acesso.
+Programa para Windows (e Mac, em teste) que baixa as notas fiscais (NF-e) recebidas pelo CNPJ da empresa, direto da SEFAZ, e salva o XML e o PDF (DANFE) numa pasta organizada por ano e mês. Ninguém precisa digitar chave de acesso.
 
 ## Download
 
@@ -20,12 +20,19 @@ xattr -dr com.apple.quarantine /Applications/BaixaNotas.app
 codesign --force --deep -s - /Applications/BaixaNotas.app
 ```
 
-No Mac, a senha do certificado fica guardada no app Chaves (Keychain). O programa ainda não abre sozinho quando o Mac liga.
+No Mac, a senha do certificado fica guardada no app Chaves (Keychain). 
 
 ## O que o programa baixa
 
 - **Baixa:** NF-e (nota fiscal eletrônica de produtos, modelo 55) que fornecedores emitiram para o CNPJ da empresa, dos últimos 90 dias (é o prazo que a SEFAZ guarda).
 - **Não baixa:** notas de serviço (NFS-e, da prefeitura), cupons fiscais (NFC-e), conhecimentos de transporte (CT-e) nem as notas que a própria empresa emite.
+
+## Feito para computadores modestos
+
+- Só abre quando a pessoa clica no atalho; não abre sozinho quando o computador liga. Versões antigas que abriam sozinhas são desfeitas ao abrir esta.
+- Faz uma busca e termina; não fica horas aberto esperando a SEFAZ. As notas que a SEFAZ ainda não liberou vêm na próxima vez que abrir.
+- Roda com prioridade baixa, para não atrapalhar os outros programas, e devolve a memória ao Windows ao terminar.
+- Só lê as pastas dos meses que interessam, em vez de varrer todas as notas de todos os anos no Google Drive.
 
 ## Primeira vez
 
@@ -33,7 +40,7 @@ No Mac, a senha do certificado fica guardada no app Chaves (Keychain). O program
 2. **Certificado digital:** escolha o arquivo `.pfx` em "Procurar...", digite a senha e clique em **Verificar certificado**. Também dá para usar um certificado instalado no Windows ou um token A3.
 3. **Simular (testar sem baixar):** consulta a SEFAZ e lista as notas disponíveis. Não registra nada na SEFAZ e não salva arquivos.
 4. **Pasta:** escolha onde salvar as notas (por exemplo, uma pasta do Google Drive).
-5. **Salvar:** o programa se instala sozinho, cria o atalho "Baixar Notas Fiscais" na Área de Trabalho e no menu Iniciar e abre quando o computador liga.
+5. **Salvar:** o programa se instala sozinho, cria o atalho "Baixar Notas Fiscais" na Área de Trabalho e no menu Iniciar.
 6. Clique em **Buscar notas agora**.
 
 As notas ficam assim:

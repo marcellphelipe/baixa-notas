@@ -45,8 +45,6 @@ public partial class JanelaConfiguracao : Window
     {
         ListaUf.SelectedItem = c?.Uf ?? "SP";
         CaixaCnpj.Text = c != null && c.Cnpj != "" ? Formatar.Cnpj(c.Cnpj) : "";
-        IniciarComWindows.IsChecked = c?.IniciarComWindows ?? true;
-        IniciarComWindows.IsVisible = OperatingSystem.IsWindows(); // no Mac, ainda não liga sozinho
 
         var idx = c?.CertificadoThumbprint == null ? -1 : _instalados.FindIndex(i => i.Cert.Thumbprint == c.CertificadoThumbprint);
         if (idx >= 0)
@@ -157,7 +155,6 @@ public partial class JanelaConfiguracao : Window
         var cfg = new Configuracao
         {
             Uf = ListaUf.SelectedItem as string ?? "SP",
-            IniciarComWindows = IniciarComWindows.IsChecked == true,
             Ambiente = _atual?.Ambiente ?? 1,
             MaxCiclos = _atual?.MaxCiclos ?? 3,
             PastaDestino = (CaixaPasta.Text ?? "").Trim().Trim('"'),
@@ -235,7 +232,7 @@ public partial class JanelaConfiguracao : Window
         Log.Escrever($"Configuração salva: CNPJ {cfg.Cnpj}, pasta {cfg.PastaDestino}");
         try
         {
-            var msg = Instalacao.Instalar(cfg.IniciarComWindows);
+            var msg = Instalacao.Instalar();
             if (msg != null) await Dialogo.Mostrar(this, "Programa instalado", msg, TipoDialogo.Sucesso);
         }
         catch (Exception e)

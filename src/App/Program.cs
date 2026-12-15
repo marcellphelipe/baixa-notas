@@ -10,6 +10,15 @@ internal static class Program
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Escrever("ERRO INESPERADO: " + e.ExceptionObject);
 
+        if (OperatingSystem.IsWindows())
+        {
+            // versões antigas abriam sozinhas quando o computador ligava: desfaz isso
+            try { Instalacao.IniciarComWindows(false); } catch (Exception e) { Log.Escrever("Não consegui remover a inicialização automática: " + e.Message); }
+            // aberto pela inicialização automática antiga: não abre nada, só sai
+            if (args.Contains("--auto")) return 0;
+        }
+        Economia.PrioridadeBaixa();
+
         using var mutex = new Mutex(true, "BaixaNotas-unico", out var primeiro);
         App.Argumentos = args;
         App.JaAberto = !primeiro;

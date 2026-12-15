@@ -49,7 +49,7 @@ public partial class App : Application
             // versão nova baixada e aberta: atualiza a cópia instalada
             try
             {
-                Instalacao.Instalar(cfg.IniciarComWindows);
+                Instalacao.Instalar();
                 atualizado = "O programa foi atualizado. O arquivo baixado pode ser apagado.";
             }
             catch (Exception e) { Log.Escrever("Falha ao atualizar: " + e); }

@@ -50,17 +50,25 @@ public class Executor(
     public async Task<Resumo> RodarAsync(CancellationToken ct = default)
     {
         mostrar("Verificando as notas que já estão na pasta...");
-        _indice = IndicePasta.Construir(cfg.PastaDestino, estado);
+        _indice = IndicePasta.Construir(cfg.PastaDestino, estado, _agora());
         if (_indice.Total > 0) mostrar($"{_indice.Completas} nota(s) já estão na pasta (XML e PDF).");
         CompletarParciais();
         foreach (var chave in estado.Pendentes.Keys.Where(_indice.Completa).ToList()) estado.Pendentes.Remove(chave);
         estado.Salvar();
 
         var usouSimulacao = AproveitarSimulacao();
-        for (int ciclo = 1; ciclo <= Math.Max(1, cfg.MaxCiclos); ciclo++)
+        // por padrão não fica esperando a SEFAZ (o programa ficaria aberto por horas): faz uma passada e termina;
+        // as notas que faltarem vêm na próxima vez que o programa for aberto
+        var ciclos = cfg.EsperarLiberacao ? Math.Max(1, cfg.MaxCiclos) : 1;
+        for (int ciclo = 1; ciclo <= ciclos; ciclo++)
         {
             // logo depois de uma simulação a SEFAZ ainda não deixa consultar: segue direto para a ciência
             var pularConsulta = ciclo == 1 && usouSimulacao && Proxima() > _agora();
+            if (!pularConsulta && !cfg.EsperarLiberacao && Proxima() > _agora())
+            {
+                mostrar($"A SEFAZ só deixa consultar novidades de novo às {Proxima():HH:mm}. As notas novas vêm na próxima vez que abrir o programa.");
+                pularConsulta = true;
+            }
             if (!pularConsulta)
             {
                 await AguardarLiberacao(ct);
@@ -70,7 +78,7 @@ public class Executor(
             await BuscarPorChave(ct);
 
             var aguardando = estado.Pendentes.Values.Count(p => p.CienciaEm != null);
-            if (aguardando == 0 || ciclo == cfg.MaxCiclos) break;
+            if (aguardando == 0 || ciclo == ciclos) break;
 
             progresso?.Invoke(new Progresso(_resumo.Itens.ToList(), PendentesComoItens(p => p.CienciaEm != null), Proxima()));
             if (_resumo.NotasSalvas.Count > 0) mostrar($"{_resumo.NotasSalvas.Count} nota(s) salva(s) até agora.");
@@ -322,7 +330,8 @@ public class Executor(
     /// <summary>Notas na pasta com só o XML (sem PDF): gera o PDF ao lado, sem precisar da SEFAZ.</summary>
     private void CompletarParciais()
     {
-        foreach (var (chave, arq) in _indice.Todas().Where(x => x.Arquivos.Xml != null && x.Arquivos.Pdf == null).ToList())
+        // no máximo 10 por vez, para não ocupar o computador: as outras ficam para a próxima
+        foreach (var (chave, arq) in _indice.Todas().Where(x => x.Arquivos.Xml != null && x.Arquivos.Pdf == null).Take(10).ToList())
         {
             try
             {

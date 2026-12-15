@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace BaixaNotas;
 
-/// <summary>O próprio .exe se instala: copia para %LOCALAPPDATA%\BaixaNotas, cria atalho e liga a inicialização com o Windows.</summary>
+/// <summary>O próprio .exe se instala: copia para %LOCALAPPDATA%\BaixaNotas e cria os atalhos. Não abre sozinho com o Windows.</summary>
 public static class Instalacao
 {
     public const string NomeAtalho = "Baixar Notas Fiscais";
@@ -15,7 +15,7 @@ public static class Instalacao
         string.Equals(Path.GetFullPath(Environment.ProcessPath ?? ""), Path.GetFullPath(ExeInstalado), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Instala/atualiza. Devolve uma frase para mostrar ao usuário, ou null se nada mudou.</summary>
-    public static string? Instalar(bool iniciarComWindows)
+    public static string? Instalar()
     {
         if (!OperatingSystem.IsWindows()) return null;
         string? msg = null;
@@ -31,7 +31,7 @@ public static class Instalacao
                           : "Para deixar na barra de tarefas: com o programa aberto, clique com o botão direito no ícone dele lá embaixo e escolha \"Fixar na barra de tarefas\".\n") +
                   "O arquivo baixado pode ser apagado.";
         }
-        IniciarComWindows(iniciarComWindows);
+        IniciarComWindows(false);
         return msg;
     }
 
