@@ -46,6 +46,7 @@ public partial class JanelaConfiguracao : Window
         ListaUf.SelectedItem = c?.Uf ?? "SP";
         CaixaCnpj.Text = c != null && c.Cnpj != "" ? Formatar.Cnpj(c.Cnpj) : "";
         IniciarComWindows.IsChecked = c?.IniciarComWindows ?? true;
+        IniciarComWindows.IsVisible = OperatingSystem.IsWindows(); // no Mac, ainda não liga sozinho
 
         var idx = c?.CertificadoThumbprint == null ? -1 : _instalados.FindIndex(i => i.Cert.Thumbprint == c.CertificadoThumbprint);
         if (idx >= 0)

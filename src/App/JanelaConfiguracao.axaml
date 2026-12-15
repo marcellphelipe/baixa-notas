@@ -46,7 +46,7 @@
               <TextBox x:Name="CaixaSenha" Grid.Row="3" PasswordChar="●" MaxWidth="320" HorizontalAlignment="Left" Width="320"/>
             </Grid>
 
-            <RadioButton x:Name="OpcaoInstalado" GroupName="cert" Content="Certificado instalado no Windows ou token/cartão (A3)"/>
+            <RadioButton x:Name="OpcaoInstalado" GroupName="cert" Content="Certificado instalado no computador ou token/cartão (A3)"/>
             <ComboBox x:Name="ListaCertificados" Margin="28,0,0,0" HorizontalAlignment="Stretch" IsEnabled="False"/>
 
             <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">

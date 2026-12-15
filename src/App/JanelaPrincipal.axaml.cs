@@ -267,7 +267,11 @@ public partial class JanelaPrincipal : Window
             if (OperatingSystem.IsWindows())
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_cfg.PastaDestino}\"") { UseShellExecute = true });
             else
-                Process.Start(new ProcessStartInfo("xdg-open", $"\"{_cfg.PastaDestino}\"") { UseShellExecute = false });
+            {
+                var psi = new ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open");
+                psi.ArgumentList.Add(_cfg.PastaDestino);
+                Process.Start(psi);
+            }
         }
         catch (Exception e)
         {

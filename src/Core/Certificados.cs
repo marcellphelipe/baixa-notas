@@ -96,7 +96,28 @@ public static class Senhas
         var bytes = Encoding.UTF8.GetBytes(senha);
         if (OperatingSystem.IsWindows())
             return "dpapi:" + Convert.ToBase64String(ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser));
-        return "b64:" + Convert.ToBase64String(bytes); // só para testes fora do Windows
+        if (OperatingSystem.IsMacOS())
+        {
+            // no Mac a senha fica no app Chaves (Keychain), não no arquivo de configuração
+            Security("add-generic-password", "-U", "-a", ContaChaves, "-s", ServicoChaves, "-w", senha);
+            return "keychain:";
+        }
+        return "b64:" + Convert.ToBase64String(bytes); // só para testes fora do Windows e do Mac
+    }
+
+    private const string ServicoChaves = "BaixaNotas certificado";
+    private static string ContaChaves => Environment.UserName;
+
+    private static string Security(params string[] argumentos)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("/usr/bin/security") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in argumentos) psi.ArgumentList.Add(a);
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        var saida = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        if (p.ExitCode != 0)
+            throw new ErroAmigavel("Não foi possível usar o app Chaves (Keychain) para a senha do certificado. Abra as Configurações e salve de novo.");
+        return saida.TrimEnd('\n');
     }
 
     public static string? Revelar(string? protegida)
@@ -104,6 +125,8 @@ public static class Senhas
         if (string.IsNullOrEmpty(protegida)) return null;
         if (protegida.StartsWith("dpapi:") && OperatingSystem.IsWindows())
             return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(protegida[6..]), null, DataProtectionScope.CurrentUser));
+        if (protegida == "keychain:" && OperatingSystem.IsMacOS())
+            return Security("find-generic-password", "-a", ContaChaves, "-s", ServicoChaves, "-w");
         if (protegida.StartsWith("b64:"))
             return Encoding.UTF8.GetString(Convert.FromBase64String(protegida[4..]));
         throw new ErroAmigavel("Não foi possível ler a senha do certificado. Rode o programa com --configurar.");

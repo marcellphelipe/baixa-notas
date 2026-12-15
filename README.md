@@ -1,6 +1,6 @@
 # Baixar Notas Fiscais
 
-Programa para Windows que baixa sozinho as notas fiscais (NF-e) recebidas pelo CNPJ da empresa, direto da SEFAZ, e salva o XML e o PDF (DANFE) numa pasta organizada por ano e mês. Ninguém precisa digitar chave de acesso.
+Programa para Windows (e Mac, em teste) que baixa sozinho as notas fiscais (NF-e) recebidas pelo CNPJ da empresa, direto da SEFAZ, e salva o XML e o PDF (DANFE) numa pasta organizada por ano e mês. Ninguém precisa digitar chave de acesso.
 
 ## Download
 
@@ -8,13 +8,27 @@ Programa para Windows que baixa sozinho as notas fiscais (NF-e) recebidas pelo C
 
 Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**. O aviso aparece porque o programa não é assinado digitalmente.
 
+### Mac (em teste)
+
+- [⬇ Mac com Apple Silicon (M1, M2, M3, M4…)](https://github.com/marcellphelipe/baixa-notas/raw/main/BaixaNotas-Mac-AppleSilicon.zip)
+- [⬇ Mac com processador Intel](https://github.com/marcellphelipe/baixa-notas/raw/main/BaixaNotas-Mac-Intel.zip)
+
+Descompacte o arquivo, mova o `BaixaNotas.app` para a pasta **Aplicativos** e, como o app não é assinado pela Apple, rode uma vez no Terminal:
+
+```
+xattr -dr com.apple.quarantine /Applications/BaixaNotas.app
+codesign --force --deep -s - /Applications/BaixaNotas.app
+```
+
+No Mac, a senha do certificado fica guardada no app Chaves (Keychain). O programa ainda não abre sozinho quando o Mac liga.
+
 ## Primeira vez
 
 1. Abra o `BaixaNotas.exe`. A tela de configuração aparece.
 2. **Certificado digital:** escolha o arquivo `.pfx` em "Procurar...", digite a senha e clique em **Verificar certificado**. Também dá para usar um certificado instalado no Windows ou um token A3.
 3. **Simular (testar sem baixar):** consulta a SEFAZ e lista as notas disponíveis. Não registra nada na SEFAZ e não salva arquivos.
 4. **Pasta:** escolha onde salvar as notas (por exemplo, uma pasta do Google Drive).
-5. **Salvar:** o programa se instala sozinho, cria o atalho "Baixar Notas Fiscais" na Área de Trabalho e abre quando o computador liga.
+5. **Salvar:** o programa se instala sozinho, cria o atalho "Baixar Notas Fiscais" na Área de Trabalho e no menu Iniciar e abre quando o computador liga.
 6. Clique em **Buscar notas agora**.
 
 As notas ficam assim:
